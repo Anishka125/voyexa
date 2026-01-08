@@ -1,0 +1,4 @@
+[33m79816b2[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{0}: reset: moving to origin/main
+[33m7ed27b2[m HEAD@{1}: rebase (abort): returning to refs/heads/main
+[33m79816b2[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{2}: pull origin main --rebase (start): checkout 79816b2098a849860aa24b48a50572fff9d58640
+[33m7ed27b2[m HEAD@{3}: commit (initial): Initial commit
