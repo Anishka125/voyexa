@@ -5,43 +5,65 @@ import {
   Marker,
   Popup,
   useMap,
-  useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-/* 🔧 FIX LEAFLET DEFAULT ICON */
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
+/* CUSTOM EMOJI MARKER */
+const createCustomIcon = (place, isSelected) => {
+  const category = place.categories?.join(" ").toLowerCase() || "";
 
-const DefaultIcon = L.icon({
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
+  let emoji = "📍";
 
-L.Marker.prototype.options.icon = DefaultIcon;
+  if (
+    category.includes("restaurant") ||
+    category.includes("food") ||
+    category.includes("catering")
+  ) {
+    emoji = "🍽️";
+  } else if (
+    category.includes("hotel") ||
+    category.includes("accommodation")
+  ) {
+    emoji = "🏨";
+  } else if (
+    category.includes("tourism") ||
+    category.includes("attraction")
+  ) {
+    emoji = "📸";
+  }
 
-/* 📦 MAP BOUNDS HANDLER */
-const BoundsHandler = ({ setBounds }) => {
-  useMapEvents({
-    moveend: (event) => {
-      setBounds(event.target.getBounds());
-    },
+  return L.divIcon({
+    html: `
+      <div style="
+        width: ${isSelected ? "46px" : "38px"};
+        height: ${isSelected ? "46px" : "38px"};
+        background: white;
+        border: ${isSelected ? "3px solid #10b981" : "2px solid #0f172a"};
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: ${isSelected ? "24px" : "20px"};
+        box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      ">
+        ${emoji}
+      </div>
+    `,
+    className: "",
+    iconSize: [46, 46],
+    iconAnchor: [23, 23],
   });
-
-  return null;
 };
 
-/* 🔁 MAP VIEW UPDATER */
+/* MAP VIEW CHANGE */
 const ChangeView = ({ coords, selectedPlace }) => {
   const map = useMap();
 
   useEffect(() => {
-    if (selectedPlace) {
-      map.setView([selectedPlace.lat, selectedPlace.lng], 16);
-    } else if (coords) {
+    if (selectedPlace?.lat && selectedPlace?.lng) {
+      map.setView([selectedPlace.lat, selectedPlace.lng], 15);
+    } else if (coords?.lat && coords?.lng) {
       map.setView([coords.lat, coords.lng], 13);
     }
   }, [coords, selectedPlace, map]);
@@ -54,45 +76,90 @@ const Map = ({
   places,
   selectedPlace,
   setSelectedPlace,
-  setBounds, // ✅ IMPORTANT
 }) => {
   if (!coords) return null;
 
   return (
-    <MapContainer
-      center={[coords.lat, coords.lng]}
-      zoom={13}
-      style={{ height: "100%", width: "100%" }}
-    >
-      {/* BASE MAP */}
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+    <div className="h-full w-full relative">
+      <MapContainer
+        center={[coords.lat, coords.lng]}
+        zoom={13}
+        style={{ height: "100%", width: "100%" }}
+        zoomControl={true}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
 
-      {/* MAP EVENTS */}
-      <BoundsHandler setBounds={setBounds} />
+        <ChangeView coords={coords} selectedPlace={selectedPlace} />
 
-      {/* VIEW SYNC */}
-      <ChangeView coords={coords} selectedPlace={selectedPlace} />
-
-      {/* MARKERS */}
-      {places?.map((place, i) => (
+        {/* SEARCHED AREA MARKER */}
         <Marker
-          key={place.id || i}
-          position={[place.lat, place.lng]}
-          eventHandlers={{
-            mouseover: () => setSelectedPlace(place),
-          }}
+          position={[coords.lat, coords.lng]}
+          icon={L.divIcon({
+            html: `
+              <div style="
+                width: 44px;
+                height: 44px;
+                background: #10b981;
+                border: 4px solid white;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-weight: bold;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+              ">
+                📍
+              </div>
+            `,
+            className: "",
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
+          })}
         >
           <Popup>
-            <strong>{place.name}</strong>
-            <br />
-            {place.address}
+            <strong>Selected Area</strong>
           </Popup>
         </Marker>
-      ))}
-    </MapContainer>
+
+        {/* PLACE MARKERS */}
+        {places?.map((place, i) => {
+          const isSelected = selectedPlace?.id === place.id;
+
+          if (!place.lat || !place.lng) return null;
+
+          return (
+            <Marker
+              key={place.id || i}
+              position={[place.lat, place.lng]}
+              icon={createCustomIcon(place, isSelected)}
+              eventHandlers={{
+                click: () => setSelectedPlace(place),
+              }}
+            >
+              <Popup>
+                <div style={{ minWidth: "180px" }}>
+                  <strong>{place.name}</strong>
+                  <br />
+                  <span>{place.address}</span>
+                  <br />
+                  <span>⭐ {place.rating}</span>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
+      </MapContainer>
+
+      <div className="absolute top-5 left-5 z-[999] bg-white/90 backdrop-blur-md px-4 py-3 rounded-2xl shadow-lg">
+        <p className="text-sm font-bold text-slate-800">
+          📍 {places?.length || 0} places found
+        </p>
+      </div>
+    </div>
   );
 };
 

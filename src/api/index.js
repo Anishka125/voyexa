@@ -1,25 +1,56 @@
-const API_KEY = "9a381eca2a9443cca25794143ed4b925";
-
+const API_KEY = process.env.REACT_APP_GEOAPIFY_KEY;
 
 const categories = {
-  restaurants: "catering.restaurant,catering.fast_food",
+  restaurants: "catering.restaurant,catering.fast_food,catering.cafe",
   hotels: "accommodation.hotel,accommodation.motel,accommodation.hostel",
-  attractions: "tourism.sights,tourism.attraction",
+  attractions: "tourism.sights,tourism.attraction,entertainment",
 };
 
-export const getPlacesData = async (type, lat, lng) => {
-  const radius = 7000; // 7 km (India ke liye better)
+/* =========================
+   GET NEARBY PLACES
+========================= */
+export const getPlacesData = async (type, swLat, swLng, neLat, neLng) => {
+  const selectedCategory = categories[type] || categories.restaurants;
 
-  const url = `https://api.geoapify.com/v2/places?categories=${categories[type]}&filter=circle:${lng},${lat},${radius}&bias=proximity:${lng},${lat}&limit=50&apiKey=${API_KEY}`;
+  const centerLng = (swLng + neLng) / 2;
+  const centerLat = (swLat + neLat) / 2;
 
-  console.log("GEOAPIFY URL 👉", url);
+  const url = `https://api.geoapify.com/v2/places?categories=${selectedCategory}&filter=rect:${swLng},${swLat},${neLng},${neLat}&bias=proximity:${centerLng},${centerLat}&limit=50&apiKey=${API_KEY}`;
+
+  console.log("PLACES URL 👉", url);
 
   try {
-    const res = await fetch(url);
-    const data = await res.json();
+    const response = await fetch(url);
+    const data = await response.json();
+
+    console.log("PLACES DATA 👉", data);
+
     return data.features || [];
-  } catch (err) {
-    console.error("Geoapify API error 👉", err);
+  } catch (error) {
+    console.error("Geoapify API error 👉", error);
+    return [];
+  }
+};
+
+/* =========================
+   SEARCH AREA / CITY
+========================= */
+export const searchPlaceByText = async (query) => {
+  const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(
+    query + ", India"
+  )}&limit=5&apiKey=${API_KEY}`;
+
+  console.log("LOCATION SEARCH URL 👉", url);
+
+  try {
+    const response = await fetch(url);
+    const data = await response.json();
+
+    console.log("LOCATION SEARCH DATA 👉", data);
+
+    return data.features || [];
+  } catch (error) {
+    console.error("Geoapify Search error 👉", error);
     return [];
   }
 };
